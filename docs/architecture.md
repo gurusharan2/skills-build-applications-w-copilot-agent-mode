@@ -30,20 +30,30 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep routing and page components thin; use the shared API client for `/api/*` requests and render loading, empty, success, and accessible error states consistently.
+- Logic tier decision: Implement API behavior in Express services behind the existing `/api/*` routes, with deliberate 4xx responses for invalid input and missing references.
+- Data tier decision: Complete Mongoose schemas and seed data first so required fields, references, points, dates, and seeded relationships satisfy the data contract.
+- Activity tracking approach: Validate identifiers and existing user/team references before creating an activity; reject malformed or missing references with 4xx, then store computed points and `occurredAt`.
+- Team management approach: Require `name` and `mascot`, default `members` to an empty array, and preserve submitted members when creating teams.
+- Leaderboard approach: Aggregate activity points by team, sort highest first, and add 1-based ranks in the API response.
+- Workout suggestions approach: Resolve the seeded user by email, derive the matching goal or recent activity pattern, select an appropriate workout, and return a deliberate 4xx for an unknown email.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the smallest relevant test after each tier is implemented, then verify both builds.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - Current result: 1 passed, 4 failed. Required-field validation is missing for `User`, `Team`, `Activity`, and `Workout`; seed/idempotency behavior passes.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - Current result: 4 failed. Activity/team creation returns `501`, leaderboard is empty, and workout suggestions do not match the requested user's activity pattern.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - Current result: 15 failed. Pages do not render the mocked API data correctly, workout requests do not target Mona's email, and loading/empty/error states are absent.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+
+Implementation order:
+
+1. Complete the data schemas and seed relationships, then run the data-tier tests.
+2. Implement activity/team validation and creation, leaderboard aggregation, and user-specific workout suggestions, then run the API tests.
+3. Update the shared API client and presentation pages for data rendering plus loading, empty, and accessible error states, then run the frontend tests.
+4. Run both build commands and re-run the affected test suites after any fix.
